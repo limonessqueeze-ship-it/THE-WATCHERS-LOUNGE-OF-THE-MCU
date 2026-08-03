@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lightbulb, ThumbsUp, Send, Sparkles, Filter, ShieldCheck, User, Coins, TrendingUp, HelpCircle, CheckCircle2, XCircle, Gift, Flame } from 'lucide-react';
+import { Lightbulb, ThumbsUp, Send, Sparkles, Filter, ShieldCheck, User, Coins, TrendingUp, HelpCircle, CheckCircle2, XCircle, Gift, Flame, MessageSquare } from 'lucide-react';
 import { Theory } from '../types';
 import { useAuth } from '../context/AuthContext';
 
@@ -8,6 +8,8 @@ interface TheoriesSectionProps {
   onAddTheory: (theory: Omit<Theory, 'id' | 'upvotes' | 'commentsCount' | 'date' | 'yesCoins' | 'noCoins'>) => void;
   onUpvoteTheory: (theoryId: string) => void;
   onPlaceBet: (theoryId: string, option: 'YES' | 'NO', amount: number) => void;
+  onAddComment: (theoryId: string, commentContent: string) => void;
+  onLikeComment: (theoryId: string, commentId: string) => void;
 }
 
 export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
@@ -15,12 +17,25 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
   onAddTheory,
   onUpvoteTheory,
   onPlaceBet,
+  onAddComment,
+  onLikeComment,
 }) => {
   const { user, setAuthModalOpen, claimDailyReward } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState<string>('Todas');
   const [showForm, setShowForm] = useState(false);
   const [selectedCoinAmount, setSelectedCoinAmount] = useState<number>(50);
   const [betFeedback, setBetFeedback] = useState<string | null>(null);
+
+  // Comments state
+  const [expandedComments, setExpandedComments] = useState<Record<string, boolean>>({});
+  const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
+
+  const toggleComments = (theoryId: string) => {
+    setExpandedComments((prev) => ({
+      ...prev,
+      [theoryId]: !prev[theoryId],
+    }));
+  };
 
   // Form State
   const [author, setAuthor] = useState('');
@@ -399,21 +414,122 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                 </div>
               </div>
 
-              {/* Author Footer */}
+              {/* Author Footer & Comments Toggle */}
               <div className="pt-2 border-t border-red-900/30 flex items-center justify-between text-xs text-red-300">
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-white">{theory.author}</span>
                   <span className="text-[10px] font-mono text-red-400 font-bold">({theory.date})</span>
                 </div>
 
-                <button
-                  onClick={() => onUpvoteTheory(theory.id)}
-                  className="flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer"
-                >
-                  <ThumbsUp className="w-3 h-3" />
-                  <span>Aprobar ({theory.upvotes})</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => toggleComments(theory.id)}
+                    className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      expandedComments[theory.id]
+                        ? 'bg-red-600 text-white shadow-md shadow-red-900/40'
+                        : 'bg-red-950/60 hover:bg-red-900/60 border border-red-800/40 text-red-200'
+                    }`}
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>Comentarios ({theory.comments?.length || theory.commentsCount || 0})</span>
+                  </button>
+
+                  <button
+                    onClick={() => onUpvoteTheory(theory.id)}
+                    className="flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  >
+                    <ThumbsUp className="w-3 h-3" />
+                    <span>Aprobar ({theory.upvotes})</span>
+                  </button>
+                </div>
               </div>
+
+              {/* Collapsible Comments Box */}
+              {expandedComments[theory.id] && (
+                <div className="bg-[#070101] border border-red-900/50 rounded-2xl p-4 space-y-4 animate-fadeIn mt-2">
+                  <h4 className="text-xs font-mono font-bold text-red-300 flex items-center gap-2">
+                    <MessageSquare className="w-4 h-4 text-red-400" />
+                    <span>Debate Multiversal y Opiniones ({theory.comments?.length || 0})</span>
+                  </h4>
+
+                  {/* Formulario para agregar comentario */}
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const text = commentInputs[theory.id]?.trim();
+                      if (!text) return;
+                      onAddComment(theory.id, text);
+                      setCommentInputs((prev) => ({ ...prev, [theory.id]: '' }));
+                    }}
+                    className="flex items-center gap-2"
+                  >
+                    {user ? (
+                      <img src={user.avatarUrl} alt={user.displayName} className="w-7 h-7 rounded-lg object-cover shrink-0 border border-red-800/60" />
+                    ) : (
+                      <User className="w-5 h-5 text-red-400 shrink-0" />
+                    )}
+                    <input
+                      type="text"
+                      placeholder={user ? "Escribe tu comentario sobre esta teoría..." : "Escribe tu comentario..."}
+                      value={commentInputs[theory.id] || ''}
+                      onChange={(e) => setCommentInputs((prev) => ({ ...prev, [theory.id]: e.target.value }))}
+                      className="flex-1 bg-[#140404] border border-red-900/60 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-red-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!commentInputs[theory.id]?.trim()}
+                      className="bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-bold p-2 rounded-xl transition-all cursor-pointer shrink-0"
+                    >
+                      <Send className="w-4 h-4" />
+                    </button>
+                  </form>
+
+                  {/* Lista de Comentarios */}
+                  <div className="space-y-2 max-h-60 overflow-y-auto custom-scrollbar pr-1">
+                    {theory.comments && theory.comments.length > 0 ? (
+                      theory.comments.map((comment) => (
+                        <div key={comment.id} className="bg-[#120303] border border-red-950 rounded-xl p-3 space-y-1">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              {comment.authorAvatar ? (
+                                <img src={comment.authorAvatar} alt={comment.author} className="w-5 h-5 rounded-md object-cover" />
+                              ) : (
+                                <User className="w-3.5 h-3.5 text-red-400" />
+                              )}
+                              <span className="text-xs font-bold text-white">{comment.author}</span>
+                              {comment.authorBadge && (
+                                <span className="text-[9px] bg-red-950 border border-red-800/40 text-red-300 font-mono px-1.5 py-0.2 rounded-md">
+                                  {comment.authorBadge}
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[10px] text-gray-400 font-mono">{comment.date}</span>
+                          </div>
+
+                          <p className="text-xs text-gray-200 leading-normal pl-7">{comment.content}</p>
+
+                          <div className="flex justify-end pt-1">
+                            <button
+                              type="button"
+                              onClick={() => onLikeComment(theory.id, comment.id)}
+                              className={`flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg transition-colors cursor-pointer ${
+                                comment.userLiked ? 'text-amber-400 bg-amber-500/10 font-bold' : 'text-gray-400 hover:text-amber-300'
+                              }`}
+                            >
+                              <ThumbsUp className="w-3 h-3" />
+                              <span>{comment.likes || 0}</span>
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-xs text-gray-500 text-center py-3 italic">
+                        Aún no hay comentarios en esta teoría. ¡Sé el primero en opinar!
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}

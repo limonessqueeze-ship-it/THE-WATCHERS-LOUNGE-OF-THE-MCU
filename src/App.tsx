@@ -12,7 +12,7 @@ import { CasinoSection } from './components/CasinoSection';
 import { RankingSection } from './components/RankingSection';
 import { AIWatcherModal } from './components/AIWatcherModal';
 import { INITIAL_SERIES, INITIAL_MOVIES, INITIAL_THEORIES } from './data/seriesData';
-import { Series, Movie, Review, AlternateChange, Theory } from './types';
+import { Series, Movie, Review, AlternateChange, Theory, TheoryComment } from './types';
 
 function MainAppContent() {
   const { user, setUser } = useAuth();
@@ -145,6 +145,60 @@ function MainAppContent() {
             ...t,
             yesCoins: option === 'YES' ? t.yesCoins + amount : t.yesCoins,
             noCoins: option === 'NO' ? t.noCoins + amount : t.noCoins,
+          };
+        }
+        return t;
+      })
+    );
+  };
+
+  const handleAddTheoryComment = (theoryId: string, commentContent: string) => {
+    const finalAuthor = user ? user.displayName : 'Agente Anónimo';
+    const finalAvatar = user ? user.avatarUrl : undefined;
+    const finalBadge = user ? user.fanRank : 'Investigador Multiversal';
+
+    const newComment: TheoryComment = {
+      id: `tc-${Date.now()}`,
+      author: finalAuthor,
+      authorAvatar: finalAvatar,
+      authorBadge: finalBadge,
+      content: commentContent,
+      date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }),
+      likes: 0,
+    };
+
+    setTheoriesList((prev) =>
+      prev.map((t) => {
+        if (t.id === theoryId) {
+          const updatedComments = [newComment, ...(t.comments || [])];
+          return {
+            ...t,
+            comments: updatedComments,
+            commentsCount: updatedComments.length,
+          };
+        }
+        return t;
+      })
+    );
+  };
+
+  const handleLikeTheoryComment = (theoryId: string, commentId: string) => {
+    setTheoriesList((prev) =>
+      prev.map((t) => {
+        if (t.id === theoryId && t.comments) {
+          return {
+            ...t,
+            comments: t.comments.map((c) => {
+              if (c.id === commentId) {
+                const userLiked = !c.userLiked;
+                return {
+                  ...c,
+                  userLiked,
+                  likes: userLiked ? c.likes + 1 : c.likes - 1,
+                };
+              }
+              return c;
+            }),
           };
         }
         return t;
@@ -382,6 +436,8 @@ function MainAppContent() {
             onAddTheory={handleAddTheory}
             onUpvoteTheory={handleUpvoteTheory}
             onPlaceBet={handlePlaceBet}
+            onAddComment={handleAddTheoryComment}
+            onLikeComment={handleLikeTheoryComment}
           />
         )}
 

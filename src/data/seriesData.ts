@@ -1332,10 +1332,28 @@ export const INITIAL_THEORIES: Theory[] = [
     ],
     credibilityScore: 92,
     upvotes: 45,
-    commentsCount: 12,
+    commentsCount: 2,
     date: '02 Ago 2026',
     yesCoins: 1250,
     noCoins: 450,
+    comments: [
+      {
+        id: 'tc-1',
+        author: 'Agente_AVT_99',
+        authorBadge: 'Agente de la AVT',
+        content: '¡Completamente de acuerdo! El árbol temporal de Loki es la clave que sostiene todas las ramificaciones animadas y live-action.',
+        date: '02 Ago 2026',
+        likes: 5
+      },
+      {
+        id: 'tc-2',
+        author: 'Chronos_Variant',
+        authorBadge: 'Variante de Loki',
+        content: 'Apuesto 250 MN a que veremos a Doctor Doom reclamar el telar temporal.',
+        date: '02 Ago 2026',
+        likes: 3
+      }
+    ]
   },
   {
     id: 'th-2',
@@ -1351,10 +1369,20 @@ export const INITIAL_THEORIES: Theory[] = [
     ],
     credibilityScore: 86,
     upvotes: 38,
-    commentsCount: 9,
+    commentsCount: 1,
     date: '01 Ago 2026',
     yesCoins: 890,
     noCoins: 620,
+    comments: [
+      {
+        id: 'tc-3',
+        author: 'XGene_Fan',
+        authorBadge: 'Civil',
+        content: 'Tiene todo el sentido del mundo con lo visto al final de The Marvels con Monica Rambeau y Bestia.',
+        date: '01 Ago 2026',
+        likes: 4
+      }
+    ]
   },
   {
     id: 'th-3',
@@ -1370,10 +1398,28 @@ export const INITIAL_THEORIES: Theory[] = [
     ],
     credibilityScore: 94,
     upvotes: 61,
-    commentsCount: 18,
+    commentsCount: 2,
     date: '02 Ago 2026',
     yesCoins: 1400,
     noCoins: 310,
+    comments: [
+      {
+        id: 'tc-4',
+        author: 'PeterParkour',
+        authorBadge: 'Civil',
+        content: 'Necesitamos ver a Peter haciendo equipo con Daredevil peleando contra Kingpin en Hell\'s Kitchen.',
+        date: '02 Ago 2026',
+        likes: 8
+      },
+      {
+        id: 'tc-5',
+        author: 'WebSlinger_AVT',
+        authorBadge: 'Agente de SHIELD',
+        content: '¡Esta es la teoría más sólida del año! Apuesto mis fichas a que aparecerá Ned o MJ en un cameo clave.',
+        date: '02 Ago 2026',
+        likes: 2
+      }
+    ]
   },
   {
     id: 'th-4',
@@ -1389,10 +1435,20 @@ export const INITIAL_THEORIES: Theory[] = [
     ],
     credibilityScore: 88,
     upvotes: 33,
-    commentsCount: 8,
+    commentsCount: 1,
     date: '02 Ago 2026',
     yesCoins: 820,
     noCoins: 410,
+    comments: [
+      {
+        id: 'tc-6',
+        author: 'WandaVisioner',
+        authorBadge: 'Maestro de las Artes Místicas',
+        content: 'Paul Bettany va a romperla nuevamente interpretando a la versión blanca de Vision.',
+        date: '02 Ago 2026',
+        likes: 3
+      }
+    ]
   },
   {
     id: 'th-5',
@@ -1408,10 +1464,20 @@ export const INITIAL_THEORIES: Theory[] = [
     ],
     credibilityScore: 95,
     upvotes: 72,
-    commentsCount: 24,
+    commentsCount: 1,
     date: '02 Ago 2026',
     yesCoins: 2100,
     noCoins: 290,
+    comments: [
+      {
+        id: 'tc-7',
+        author: 'BattleworldKing',
+        authorBadge: 'Rey de las Apuestas',
+        content: 'El mayor evento cinematográfico de la década. ¡No puedo esperar!',
+        date: '02 Ago 2026',
+        likes: 6
+      }
+    ]
   }
 ];
 

@@ -49,7 +49,7 @@ Genera una respuesta en español estructurada en JSON con la siguiente estructur
 }`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.6-flash',
       contents: prompt,
       config: {
         responseMimeType: 'application/json',
@@ -75,6 +75,88 @@ Genera una respuesta en español estructurada en JSON con la siguiente estructur
     console.error('Error analyzing theory:', error);
     return res.status(500).json({
       error: 'Error al consultar al Observador.',
+      details: error.message || String(error)
+    });
+  }
+});
+
+// API route for Lore & Comics AI Chatbot
+app.post('/api/chat-lore', async (req, res) => {
+  try {
+    const { message, history, context } = req.body;
+
+    if (!message) {
+      return res.status(400).json({ error: 'El mensaje del usuario es requerido.' });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+      // Fallback response if API key is not configured
+      return res.json({
+        reply: `[Archivos Multiversales de la AVT]: En los cómics de Marvel (Tierra-616), este tipo de acontecimientos suelen involucrar portales temporales o variantes del Multiverso. Respecto a tu consulta: "${message}", en las historietas originales se han explorado versiones similares en eventos como 'Secret Wars' o 'What If...?'. ¡Tu idea encaja genial con el lore de Marvel!`
+      });
+    }
+
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        }
+      }
+    });
+
+    let contextInfo = '';
+    if (context) {
+      if (context.itemTitle) contextInfo += `\nTítulo de la obra/película/serie en cuestión: "${context.itemTitle}".`;
+      if (context.itemType) contextInfo += `\nTipo de contenido: ${context.itemType}.`;
+      if (context.theoryContent) contextInfo += `\nContenido de la teoría o final alternativo que está escribiendo el usuario: "${context.theoryContent}".`;
+    }
+
+    const systemInstruction = `Eres "El Observador Chatbot & Archivista de Cómics de Marvel".
+Tu misión es resolver las dudas de los fans de Marvel sobre si sus teorías o finales alternativos OCURRIERON EN LOS CÓMICS originales (Tierra-616 o sus variantes) o SI PASARÍA/SERÍA POSIBLE EN EL MCU (Línea Sagrada).
+
+Directrices de respuesta:
+1. Responde siempre en ESPAÑOL, con tono entusiasta, sabio, de cómic geek y accesible.
+2. Si preguntan si algo "pasó en los cómics", responde detallando la historia de los cómics (citas de arcos argumentales, eventos de Marvel como Secret Wars, Civil War, House of M, Infinity Gauntlet, etc.), mencionando diferencias con las películas.
+3. Si preguntan si una teoría o final alternativo "pasaría en el MCU", evalúa la probabilidad narrativa y da argumentos basados en la continuidad del MCU y la AVT.
+4. Usa viñetas, negritas y emoticonos temáticos (📚, ⚡, 🌌, 👁️) para que el chat sea visualmente atractivo y fácil de leer.
+5. Mantén las respuestas claras y con longitud adecuada para un chat (entre 2 y 4 párrafos informativos).
+
+Contexto actual de la pantalla del usuario:${contextInfo || ' (Ningu de momento)'}`;
+
+    // Format chat contents
+    const contents: any[] = [];
+    if (Array.isArray(history)) {
+      for (const h of history) {
+        contents.push({
+          role: h.role === 'user' ? 'user' : 'model',
+          parts: [{ text: h.text }]
+        });
+      }
+    }
+    // Append the current message
+    contents.push({
+      role: 'user',
+      parts: [{ text: message }]
+    });
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.6-flash',
+      contents: contents,
+      config: {
+        systemInstruction: systemInstruction,
+        temperature: 0.7,
+      }
+    });
+
+    const replyText = response.text || 'He examinado los archivos del Multiverso pero la línea temporal está distorsionada en este momento.';
+
+    return res.json({ reply: replyText });
+  } catch (error: any) {
+    console.error('Error in chat-lore API:', error);
+    return res.status(500).json({
+      error: 'Error al consultar la base de datos de cómics de Marvel.',
       details: error.message || String(error)
     });
   }

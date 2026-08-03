@@ -105,6 +105,17 @@ export interface BettorLeader {
   badge: string;
 }
 
+export interface TheoryComment {
+  id: string;
+  author: string;
+  authorAvatar?: string;
+  authorBadge?: string;
+  content: string;
+  date: string;
+  likes: number;
+  userLiked?: boolean;
+}
+
 export interface Theory {
   id: string;
   author: string;
@@ -121,5 +132,6 @@ export interface Theory {
   date: string;
   yesCoins: number;
   noCoins: number;
+  comments?: TheoryComment[];
 }
 

@@ -193,6 +193,18 @@ export async function updateUserProfileDoc(uid: string, updates: Partial<UserPro
   } catch (error) {
     console.warn('Firestore update profile notice:', error);
   }
+
+  const currentUser = auth.currentUser;
+  if (currentUser && currentUser.uid === uid) {
+    try {
+      await updateProfile(currentUser, {
+        displayName: updates.displayName || currentUser.displayName || undefined,
+        photoURL: updates.avatarUrl || currentUser.photoURL || undefined,
+      });
+    } catch (authErr) {
+      console.warn('Auth profile update notice:', authErr);
+    }
+  }
 }
 
 /**

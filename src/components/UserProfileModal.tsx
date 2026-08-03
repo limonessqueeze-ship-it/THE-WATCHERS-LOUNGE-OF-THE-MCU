@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { X, Shield, Edit3, LogOut, Check, Copy, Coins, Upload, Camera, AlertCircle, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { FanRank } from '../types';
@@ -30,6 +30,16 @@ export const UserProfileModal: React.FC = () => {
   const [uploadingImg, setUploadingImg] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setUsername(user.username || '');
+      setDisplayName(user.displayName || '');
+      setFanRank(user.fanRank || 'Civil');
+      setAvatarUrl(user.avatarUrl || DEFAULT_AVATAR);
+      setBio(user.bio || '');
+    }
+  }, [user, profileModalOpen]);
 
   if (!profileModalOpen || !user) return null;
 
