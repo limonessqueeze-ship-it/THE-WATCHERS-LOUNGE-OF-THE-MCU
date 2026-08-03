@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lightbulb, ThumbsUp, Send, Sparkles, Filter, ShieldCheck, User, Coins, TrendingUp, HelpCircle, CheckCircle2, XCircle, Gift, Flame, MessageSquare } from 'lucide-react';
+import { Lightbulb, ThumbsUp, Send, Sparkles, Filter, ShieldCheck, User, Coins, TrendingUp, HelpCircle, CheckCircle2, XCircle, Gift, Flame, MessageSquare, Bot, BookOpen } from 'lucide-react';
 import { Theory } from '../types';
 import { useAuth } from '../context/AuthContext';
 
@@ -10,6 +10,7 @@ interface TheoriesSectionProps {
   onPlaceBet: (theoryId: string, option: 'YES' | 'NO', amount: number) => void;
   onAddComment: (theoryId: string, commentContent: string) => void;
   onLikeComment: (theoryId: string, commentId: string) => void;
+  onOpenLoreChat?: (context?: { itemTitle?: string; itemType?: 'teoría' | 'final alternativo'; theoryContent?: string }) => void;
 }
 
 export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
@@ -19,6 +20,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
   onPlaceBet,
   onAddComment,
   onLikeComment,
+  onOpenLoreChat,
 }) => {
   const { user, setAuthModalOpen, claimDailyReward } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState<string>('Todas');
@@ -265,13 +267,32 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
             />
           </div>
 
-          <button
-            type="submit"
-            className="bg-red-600 hover:bg-red-500 text-white font-bold px-6 py-2.5 rounded-xl text-xs flex items-center gap-2 cursor-pointer shadow-md shadow-red-900/40"
-          >
-            <Send className="w-4 h-4" />
-            <span>Publicar Teoría para Apuestas</span>
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            {onOpenLoreChat && (
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenLoreChat({
+                    itemTitle: title || seriesTitle || 'Teoría en borrador',
+                    itemType: 'teoría',
+                    theoryContent: `${title}: ${content}`,
+                  })
+                }
+                className="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 cursor-pointer transition-all"
+              >
+                <Bot className="w-4 h-4 text-amber-400" />
+                <span>¿Pasó en los Cómics? Preguntar a IA</span>
+              </button>
+            )}
+
+            <button
+              type="submit"
+              className="bg-red-600 hover:bg-red-500 text-white font-bold px-6 py-2.5 rounded-xl text-xs flex items-center gap-2 cursor-pointer shadow-md shadow-red-900/40 ml-auto"
+            >
+              <Send className="w-4 h-4" />
+              <span>Publicar Teoría para Apuestas</span>
+            </button>
+          </div>
         </form>
       )}
 
@@ -421,7 +442,25 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                   <span className="text-[10px] font-mono text-red-400 font-bold">({theory.date})</span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {onOpenLoreChat && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenLoreChat({
+                          itemTitle: theory.title,
+                          itemType: 'teoría',
+                          theoryContent: `${theory.title}: ${theory.content}`,
+                        })
+                      }
+                      className="flex items-center gap-1.5 bg-red-950/80 hover:bg-red-900/80 border border-red-700/50 text-amber-300 px-2.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                      title="Consultar si esta teoría ocurrió en los cómics de Marvel"
+                    >
+                      <Bot className="w-3.5 h-3.5 text-amber-400" />
+                      <span>¿Pasó en Cómics?</span>
+                    </button>
+                  )}
+
                   <button
                     onClick={() => toggleComments(theory.id)}
                     className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${

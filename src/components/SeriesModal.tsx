@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Star, MessageSquare, GitFork, ThumbsUp, Send, Sparkles, User, Tv } from 'lucide-react';
+import { X, Star, MessageSquare, GitFork, ThumbsUp, Send, Sparkles, User, Tv, Bot } from 'lucide-react';
 import { Series, Review, AlternateChange } from '../types';
 import { useAuth } from '../context/AuthContext';
 
@@ -11,6 +11,7 @@ interface SeriesModalProps {
   onLikeReview: (seriesId: string, reviewId: string) => void;
   onUpvoteChange: (seriesId: string, changeId: string) => void;
   onAnalyzeAI: (title: string, context: string) => void;
+  onOpenLoreChat?: (context?: { itemTitle?: string; itemType?: 'película' | 'serie' | 'teoría' | 'final alternativo'; theoryContent?: string }) => void;
 }
 
 export const SeriesModal: React.FC<SeriesModalProps> = ({
@@ -21,6 +22,7 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
   onLikeReview,
   onUpvoteChange,
   onAnalyzeAI,
+  onOpenLoreChat,
 }) => {
   const { user } = useAuth();
   const [activeSubTab, setActiveSubTab] = useState<'reviews' | 'alternate'>('reviews');
@@ -323,13 +325,32 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  className="bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 shadow-md shadow-red-900/30 transition-all cursor-pointer"
-                >
-                  <GitFork className="w-3.5 h-3.5" />
-                  <span>Enviar Trama</span>
-                </button>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  {onOpenLoreChat && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenLoreChat({
+                          itemTitle: series.title,
+                          itemType: 'final alternativo',
+                          theoryContent: `${altTitle}: ${altProposalDetails}`,
+                        })
+                      }
+                      className="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer transition-all"
+                    >
+                      <Bot className="w-3.5 h-3.5 text-amber-400" />
+                      <span>¿Pasó en los Cómics? Preguntar a IA</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 shadow-md shadow-red-900/30 transition-all cursor-pointer ml-auto"
+                  >
+                    <GitFork className="w-3.5 h-3.5" />
+                    <span>Enviar Trama</span>
+                  </button>
+                </div>
               </form>
             </div>
           )}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Star, MessageSquare, GitFork, ThumbsUp, Send, Sparkles, User, Film } from 'lucide-react';
+import { X, Star, MessageSquare, GitFork, ThumbsUp, Send, Sparkles, User, Film, Bot } from 'lucide-react';
 import { Movie, Review, AlternateChange } from '../types';
 import { useAuth } from '../context/AuthContext';
 
@@ -10,6 +10,7 @@ interface MovieModalProps {
   onAddAlternateChange: (movieId: string, change: Omit<AlternateChange, 'id' | 'date' | 'upvotes'>) => void;
   onLikeReview: (movieId: string, reviewId: string) => void;
   onAnalyzeAI: (title: string, context: string) => void;
+  onOpenLoreChat?: (context?: { itemTitle?: string; itemType?: 'película' | 'serie' | 'teoría' | 'final alternativo'; theoryContent?: string }) => void;
 }
 
 export const MovieModal: React.FC<MovieModalProps> = ({
@@ -19,6 +20,7 @@ export const MovieModal: React.FC<MovieModalProps> = ({
   onAddAlternateChange,
   onLikeReview,
   onAnalyzeAI,
+  onOpenLoreChat,
 }) => {
   const { user } = useAuth();
   const [activeSubTab, setActiveSubTab] = useState<'reviews' | 'alternate'>('reviews');
@@ -213,9 +215,27 @@ export const MovieModal: React.FC<MovieModalProps> = ({
                   className="w-full bg-black border border-red-900/50 rounded-xl p-3 text-xs text-white focus:outline-none resize-none"
                   required
                 />
-                <button type="submit" className="bg-red-600 text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
-                  Enviar Propuesta
-                </button>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  {onOpenLoreChat && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenLoreChat({
+                          itemTitle: movie.title,
+                          itemType: 'final alternativo',
+                          theoryContent: `${altTitle}: ${altProposalDetails}`,
+                        })
+                      }
+                      className="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer transition-all"
+                    >
+                      <Bot className="w-3.5 h-3.5 text-amber-400" />
+                      <span>¿Pasó en Cómics? Preguntar a IA</span>
+                    </button>
+                  )}
+                  <button type="submit" className="bg-red-600 text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ml-auto">
+                    Enviar Propuesta
+                  </button>
+                </div>
               </form>
             </div>
           )}

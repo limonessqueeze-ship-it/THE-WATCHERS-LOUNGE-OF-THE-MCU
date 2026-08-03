@@ -11,6 +11,8 @@ import { TheoriesSection } from './components/TheoriesSection';
 import { CasinoSection } from './components/CasinoSection';
 import { RankingSection } from './components/RankingSection';
 import { AIWatcherModal } from './components/AIWatcherModal';
+import { LoreChatbot, ChatContext } from './components/LoreChatbot';
+import { Bot, Sparkles } from 'lucide-react';
 import { INITIAL_SERIES, INITIAL_MOVIES, INITIAL_THEORIES } from './data/seriesData';
 import { Series, Movie, Review, AlternateChange, Theory, TheoryComment } from './types';
 
@@ -18,6 +20,17 @@ function MainAppContent() {
   const { user, setUser } = useAuth();
   const [activeTab, setActiveTab] = useState<'series' | 'movies' | 'theories' | 'casino' | 'ranking'>('series');
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Lore AI Chatbot State
+  const [loreChatOpen, setLoreChatOpen] = useState(false);
+  const [loreChatContext, setLoreChatContext] = useState<ChatContext | null>(null);
+
+  const handleOpenLoreChat = (context?: ChatContext) => {
+    if (context) {
+      setLoreChatContext(context);
+    }
+    setLoreChatOpen(true);
+  };
 
   // Load Series
   const [seriesList, setSeriesList] = useState<Series[]>(() => {
@@ -438,6 +451,7 @@ function MainAppContent() {
             onPlaceBet={handlePlaceBet}
             onAddComment={handleAddTheoryComment}
             onLikeComment={handleLikeTheoryComment}
+            onOpenLoreChat={handleOpenLoreChat}
           />
         )}
 
@@ -456,6 +470,7 @@ function MainAppContent() {
           onLikeReview={handleLikeSeriesReview}
           onUpvoteChange={(changeId) => handleUpvoteSeriesChange(selectedSeries.id, changeId)}
           onAnalyzeAI={handleAnalyzeAI}
+          onOpenLoreChat={handleOpenLoreChat}
         />
       )}
 
@@ -468,6 +483,7 @@ function MainAppContent() {
           onAddAlternateChange={handleAddMovieAlternateChange}
           onLikeReview={() => {}}
           onAnalyzeAI={handleAnalyzeAI}
+          onOpenLoreChat={handleOpenLoreChat}
         />
       )}
 
@@ -481,6 +497,31 @@ function MainAppContent() {
           error={aiError}
           onClose={() => setAiModalOpen(false)}
         />
+      )}
+
+      {/* Lore AI Chatbot */}
+      <LoreChatbot
+        isOpen={loreChatOpen}
+        onClose={() => setLoreChatOpen(false)}
+        context={loreChatContext}
+      />
+
+      {/* Floating Launcher Button for Cómics & Lore Chatbot */}
+      {!loreChatOpen && (
+        <button
+          onClick={() => handleOpenLoreChat()}
+          className="fixed bottom-6 right-6 z-40 bg-gradient-to-r from-red-600 via-amber-600 to-red-600 hover:scale-105 active:scale-95 text-white p-3.5 sm:px-5 sm:py-3.5 rounded-full shadow-[0_0_30px_rgba(220,38,38,0.5)] border-2 border-amber-400/80 flex items-center gap-2.5 transition-all cursor-pointer group"
+          title="Abrir Chatbot de Cómics & MCU Lore"
+        >
+          <div className="relative">
+            <Bot className="w-5 h-5 text-amber-300 group-hover:rotate-12 transition-transform" />
+            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full animate-ping" />
+          </div>
+          <span className="hidden sm:inline text-xs font-black font-serif tracking-wide text-white">
+            IA Cómics & Lore
+          </span>
+          <Sparkles className="w-4 h-4 text-amber-300 hidden sm:inline" />
+        </button>
       )}
 
       {/* Auth Modals */}

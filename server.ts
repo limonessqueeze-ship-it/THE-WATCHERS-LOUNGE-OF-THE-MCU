@@ -49,7 +49,7 @@ Genera una respuesta en español estructurada en JSON con la siguiente estructur
 }`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.6-flash',
+      model: 'gemini-2.5-flash',
       contents: prompt,
       config: {
         responseMimeType: 'application/json',
@@ -142,7 +142,7 @@ Contexto actual de la pantalla del usuario:${contextInfo || ' (Ningu de momento)
     });
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.6-flash',
+      model: 'gemini-2.5-flash',
       contents: contents,
       config: {
         systemInstruction: systemInstruction,

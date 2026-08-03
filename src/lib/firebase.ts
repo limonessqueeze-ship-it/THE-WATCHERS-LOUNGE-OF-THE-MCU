@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { initializeFirestore, getFirestore } from 'firebase/firestore';
 import firebaseConfigData from '../../firebase-applet-config.json';
 
 const firebaseConfig = {
@@ -20,7 +20,11 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-// Initialize Firestore
-export const db = getFirestore(app, firebaseConfigData.firestoreDatabaseId || undefined);
+// Initialize Firestore with auto-detect long polling for resilient connections
+export const db = getApps().length === 1
+  ? initializeFirestore(app, {
+      experimentalAutoDetectLongPolling: true,
+    }, firebaseConfigData.firestoreDatabaseId || undefined)
+  : getFirestore(app, firebaseConfigData.firestoreDatabaseId || undefined);
 
 export default app;
