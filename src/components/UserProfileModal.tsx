@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { X, Shield, Edit3, LogOut, Check, Copy, Coins, Upload, Camera, AlertCircle } from 'lucide-react';
+import { X, Shield, Edit3, LogOut, Check, Copy, Coins, Upload, Camera, AlertCircle, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { FanRank } from '../types';
 import { resizeAndCompressImage, DEFAULT_AVATAR } from '../lib/authService';
@@ -15,7 +15,7 @@ const FAN_RANKS: { rank: FanRank; label: string; desc: string }[] = [
 ];
 
 export const UserProfileModal: React.FC = () => {
-  const { user, profileModalOpen, setProfileModalOpen, logout, updateProfile } = useAuth();
+  const { user, profileModalOpen, setProfileModalOpen, logout, deleteAccount, updateProfile } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [copiedUid, setCopiedUid] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -29,8 +29,26 @@ export const UserProfileModal: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   if (!profileModalOpen || !user) return null;
+
+  const handleDeleteMyAccount = async () => {
+    const confirmDelete = window.confirm(
+      '¿Estás seguro de que deseas eliminar permanentemente tu cuenta? Esta acción borrará tu perfil y datos de usuario en Firebase.'
+    );
+    if (!confirmDelete) return;
+
+    setDeleting(true);
+    try {
+      await deleteAccount();
+    } catch (err) {
+      console.error('Error al eliminar la cuenta:', err);
+      alert('Ocurrió un inconveniente al borrar tu cuenta. Se cerró la sesión activa.');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const handleCopyUid = () => {
     navigator.clipboard.writeText(user.uid);
@@ -307,8 +325,18 @@ export const UserProfileModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Logout Button */}
-          <div className="pt-2 border-t border-red-900/40 flex justify-end">
+          {/* Footer Actions */}
+          <div className="pt-2 border-t border-red-900/40 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={handleDeleteMyAccount}
+              disabled={deleting}
+              className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-400 hover:bg-red-950/40 px-3 py-1.5 rounded-xl transition-all cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{deleting ? 'Eliminando...' : 'Eliminar Cuenta'}</span>
+            </button>
+
             <button
               onClick={logout}
               className="flex items-center gap-2 bg-red-950/60 hover:bg-red-900/80 border border-red-500/40 text-red-300 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer"

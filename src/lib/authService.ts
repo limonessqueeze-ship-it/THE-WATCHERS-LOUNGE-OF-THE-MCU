@@ -5,9 +5,10 @@ import {
   signOut,
   onAuthStateChanged,
   updateProfile,
+  deleteUser,
   User,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { auth, googleProvider, db } from './firebase';
 import { UserProfile, FanRank } from '../types';
 
@@ -158,6 +159,28 @@ export async function loginWithGoogle(): Promise<UserProfile> {
  */
 export async function logoutUser(): Promise<void> {
   await signOut(auth);
+}
+
+/**
+ * Eliminar Cuenta del Usuario Actual (Firestore + Auth)
+ */
+export async function deleteCurrentUserAccount(): Promise<void> {
+  const firebaseUser = auth.currentUser;
+  if (!firebaseUser) return;
+
+  try {
+    const userRef = doc(db, 'users', firebaseUser.uid);
+    await deleteDoc(userRef);
+  } catch (err) {
+    console.warn('Notice deleting Firestore profile:', err);
+  }
+
+  try {
+    await deleteUser(firebaseUser);
+  } catch (err) {
+    console.warn('Notice deleting Firebase Auth user:', err);
+    await signOut(auth);
+  }
 }
 
 /**

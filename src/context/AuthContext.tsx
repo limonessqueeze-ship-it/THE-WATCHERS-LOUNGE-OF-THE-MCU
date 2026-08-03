@@ -6,6 +6,7 @@ import {
   loginWithEmailPassword,
   loginWithGoogle,
   logoutUser,
+  deleteCurrentUserAccount,
   updateUserProfileDoc,
 } from '../lib/authService';
 
@@ -27,6 +28,7 @@ interface AuthContextType {
   login: (email: string, pass: string) => Promise<UserProfile>;
   loginGoogle: () => Promise<UserProfile>;
   logout: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
   updateUserCoins: (deltaCoins: number) => Promise<void>;
   claimDailyReward: () => Promise<void>;
@@ -90,6 +92,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfileModalOpen(false);
   };
 
+  const handleDeleteAccount = async () => {
+    await deleteCurrentUserAccount();
+    setUser(null);
+    setProfileModalOpen(false);
+  };
+
   const handleUpdateProfile = async (updates: Partial<UserProfile>) => {
     if (!user) return;
     await updateUserProfileDoc(user.uid, updates);
@@ -123,6 +131,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login: handleLogin,
         loginGoogle: handleLoginGoogle,
         logout: handleLogout,
+        deleteAccount: handleDeleteAccount,
         updateProfile: handleUpdateProfile,
         updateUserCoins: handleUpdateUserCoins,
         claimDailyReward: handleClaimDailyReward,
