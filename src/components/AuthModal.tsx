@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { X, Lock, Mail, User, Shield, AlertCircle, ArrowRight, Check } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { X, Lock, Mail, User, Shield, AlertCircle, ArrowRight, Upload, Camera } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { FanRank } from '../types';
-import { PRESET_AVATARS } from '../lib/authService';
+import { resizeAndCompressImage, DEFAULT_AVATAR } from '../lib/authService';
 
 const FAN_RANKS: { rank: FanRank; label: string; desc: string; color: string }[] = [
   { rank: 'Civil', label: 'Civil', desc: 'Espectador', color: 'border-slate-500 text-slate-300' },
@@ -24,12 +24,31 @@ export const AuthModal: React.FC = () => {
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [fanRank, setFanRank] = useState<FanRank>('Civil');
-  const [selectedAvatar, setSelectedAvatar] = useState(PRESET_AVATARS[0].url);
+  const [selectedAvatar, setSelectedAvatar] = useState(DEFAULT_AVATAR);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!authModalOpen) return null;
+
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setError(null);
+    setUploadingAvatar(true);
+    try {
+      const dataUrl = await resizeAndCompressImage(file);
+      setSelectedAvatar(dataUrl);
+    } catch (err: any) {
+      console.error('Error loading avatar image:', err);
+      setError(err.message || 'No se pudo procesar la imagen seleccionada.');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -256,31 +275,44 @@ export const AuthModal: React.FC = () => {
                   />
                 </div>
 
-                {/* Avatar Selection */}
+                {/* Avatar Selection from Computer */}
                 <div>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleAvatarFileChange}
+                  />
                   <label className="block text-xs font-semibold text-red-200 mb-2">
-                    Selecciona tu Avatar
+                    Foto de Perfil (Subir desde tu equipo)
                   </label>
-                  <div className="grid grid-cols-6 gap-2">
-                    {PRESET_AVATARS.map((av) => (
+                  <div className="bg-red-950/30 border border-red-900/50 rounded-xl p-3 flex items-center gap-3">
+                    <img
+                      src={selectedAvatar}
+                      alt="Avatar seleccionado"
+                      className="w-12 h-12 rounded-xl object-cover border border-red-800/60 bg-black shrink-0"
+                    />
+                    <div className="flex-1 space-y-1">
                       <button
-                        key={av.id}
                         type="button"
-                        onClick={() => setSelectedAvatar(av.url)}
-                        className={`relative rounded-xl overflow-hidden border-2 transition-all p-0.5 cursor-pointer ${
-                          selectedAvatar === av.url
-                            ? 'border-red-500 scale-105 shadow-md shadow-red-900/40'
-                            : 'border-red-900/30 opacity-70 hover:opacity-100'
-                        }`}
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={uploadingAvatar}
+                        className="w-full flex items-center justify-center gap-2 bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer"
                       >
-                        <img src={av.url} alt={av.name} className="w-full h-10 object-cover rounded-lg" />
-                        {selectedAvatar === av.url && (
-                          <div className="absolute inset-0 bg-red-600/20 flex items-center justify-center">
-                            <Check className="w-4 h-4 text-white drop-shadow" />
-                          </div>
+                        {uploadingAvatar ? (
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <>
+                            <Upload className="w-4 h-4 text-red-400" />
+                            <span>Seleccionar Imagen de tu Computadora</span>
+                          </>
                         )}
                       </button>
-                    ))}
+                      <p className="text-[10px] text-gray-400 text-center">
+                        Archivos JPG, PNG, WEBP de tu biblioteca local
+                      </p>
+                    </div>
                   </div>
                 </div>
 

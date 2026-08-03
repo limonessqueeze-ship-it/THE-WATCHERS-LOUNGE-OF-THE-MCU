@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { X, Shield, Edit3, LogOut, Check, Sparkles, Copy, Coins, Award } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { X, Shield, Edit3, LogOut, Check, Copy, Coins, Upload, Camera, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { FanRank } from '../types';
-import { PRESET_AVATARS } from '../lib/authService';
+import { resizeAndCompressImage, DEFAULT_AVATAR } from '../lib/authService';
 
 const FAN_RANKS: { rank: FanRank; label: string; desc: string }[] = [
   { rank: 'Civil', label: 'Civil', desc: 'Espectador' },
@@ -18,14 +18,17 @@ export const UserProfileModal: React.FC = () => {
   const { user, profileModalOpen, setProfileModalOpen, logout, updateProfile } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [copiedUid, setCopiedUid] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Edit states
   const [username, setUsername] = useState(user?.username || '');
   const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [fanRank, setFanRank] = useState<FanRank>(user?.fanRank || 'Civil');
-  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || PRESET_AVATARS[0].url);
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || DEFAULT_AVATAR);
   const [bio, setBio] = useState(user?.bio || '');
   const [saving, setSaving] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   if (!profileModalOpen || !user) return null;
 
@@ -33,6 +36,23 @@ export const UserProfileModal: React.FC = () => {
     navigator.clipboard.writeText(user.uid);
     setCopiedUid(true);
     setTimeout(() => setCopiedUid(false), 2000);
+  };
+
+  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadError(null);
+    setUploadingImg(true);
+    try {
+      const dataUrl = await resizeAndCompressImage(file);
+      setAvatarUrl(dataUrl);
+    } catch (err: any) {
+      console.error('Error uploading image:', err);
+      setUploadError(err.message || 'No se pudo cargar la imagen de tu biblioteca.');
+    } finally {
+      setUploadingImg(false);
+    }
   };
 
   const handleSaveProfile = async () => {
@@ -69,11 +89,37 @@ export const UserProfileModal: React.FC = () => {
 
         {/* Profile Card Main */}
         <div className="relative px-6 pb-6 pt-0 space-y-6 overflow-y-auto custom-scrollbar">
+          {/* Hidden File Input */}
+          <input
+            type="file"
+            ref={fileInputRef}
+            accept="image/*"
+            className="hidden"
+            onChange={handleImageFileChange}
+          />
+
           {/* Avatar & Header Info */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12">
             <div className="flex items-end gap-4">
-              <div className="relative w-24 h-24 rounded-2xl border-4 border-[#0d0202] bg-black shadow-xl overflow-hidden shrink-0">
+              <div className="relative group w-24 h-24 rounded-2xl border-4 border-[#0d0202] bg-black shadow-xl overflow-hidden shrink-0">
                 <img src={isEditing ? avatarUrl : user.avatarUrl} alt={user.displayName} className="w-full h-full object-cover" />
+                {isEditing && (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadingImg}
+                    className="absolute inset-0 bg-black/70 hover:bg-black/80 flex flex-col items-center justify-center gap-1 text-white transition-opacity cursor-pointer"
+                  >
+                    {uploadingImg ? (
+                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                      <>
+                        <Camera className="w-5 h-5 text-red-400" />
+                        <span className="text-[9px] font-bold uppercase tracking-wider">Cambiar</span>
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
 
               <div>
@@ -101,7 +147,7 @@ export const UserProfileModal: React.FC = () => {
               ) : (
                 <button
                   onClick={handleSaveProfile}
-                  disabled={saving}
+                  disabled={saving || uploadingImg}
                   className="flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-1.5 rounded-xl text-xs shadow-md transition-all cursor-pointer"
                 >
                   {saving ? (
@@ -145,17 +191,45 @@ export const UserProfileModal: React.FC = () => {
                 Editar Información
               </h4>
 
-              {/* Username Edit */}
-              <div>
-                <label className="block text-[11px] font-semibold text-red-200 mb-1">
-                  Alias (@alias)
+              {uploadError && (
+                <div className="flex items-center gap-2 bg-red-950/80 border border-red-500/60 text-red-200 text-xs p-2.5 rounded-xl">
+                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                  <span>{uploadError}</span>
+                </div>
+              )}
+
+              {/* Upload Photo Button Section */}
+              <div className="bg-red-950/30 border border-red-900/50 rounded-xl p-3 space-y-2">
+                <label className="block text-[11px] font-semibold text-red-200">
+                  Foto de Perfil (Subir desde tu equipo)
                 </label>
-                <input
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="w-full bg-[#0a0202] border border-red-800/40 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-red-500"
-                />
+                <div className="flex items-center gap-3">
+                  <img
+                    src={avatarUrl}
+                    alt="Vista previa"
+                    className="w-12 h-12 rounded-xl object-cover border border-red-800/60 bg-black shrink-0"
+                  />
+                  <div className="flex-1 space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploadingImg}
+                      className="w-full flex items-center justify-center gap-2 bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                    >
+                      {uploadingImg ? (
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      ) : (
+                        <>
+                          <Upload className="w-4 h-4 text-red-400" />
+                          <span>Seleccionar Foto desde tu Computadora</span>
+                        </>
+                      )}
+                    </button>
+                    <p className="text-[10px] text-gray-400 text-center">
+                      Admite imágenes JPG, PNG, WEBP de tu biblioteca de archivos
+                    </p>
+                  </div>
+                </div>
               </div>
 
               {/* Display Name Edit */}
@@ -171,6 +245,19 @@ export const UserProfileModal: React.FC = () => {
                 />
               </div>
 
+              {/* Username Edit */}
+              <div>
+                <label className="block text-[11px] font-semibold text-red-200 mb-1">
+                  Alias (@alias)
+                </label>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="w-full bg-[#0a0202] border border-red-800/40 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-red-500"
+                />
+              </div>
+
               {/* Bio Edit */}
               <div>
                 <label className="block text-[11px] font-semibold text-red-200 mb-1">
@@ -182,29 +269,6 @@ export const UserProfileModal: React.FC = () => {
                   onChange={(e) => setBio(e.target.value)}
                   className="w-full bg-[#0a0202] border border-red-800/40 rounded-xl p-2 text-xs text-white focus:outline-none focus:border-red-500 resize-none"
                 />
-              </div>
-
-              {/* Avatar Preset Select */}
-              <div>
-                <label className="block text-[11px] font-semibold text-red-200 mb-2">
-                  Cambiar Avatar
-                </label>
-                <div className="grid grid-cols-6 gap-2">
-                  {PRESET_AVATARS.map((av) => (
-                    <button
-                      key={av.id}
-                      type="button"
-                      onClick={() => setAvatarUrl(av.url)}
-                      className={`relative rounded-xl overflow-hidden border-2 transition-all p-0.5 cursor-pointer ${
-                        avatarUrl === av.url
-                          ? 'border-red-500 scale-105'
-                          : 'border-red-900/30 opacity-70 hover:opacity-100'
-                      }`}
-                    >
-                      <img src={av.url} alt={av.name} className="w-full h-8 object-cover rounded-lg" />
-                    </button>
-                  ))}
-                </div>
               </div>
 
               {/* Fan Rank Select */}
@@ -258,3 +322,4 @@ export const UserProfileModal: React.FC = () => {
     </div>
   );
 };
+

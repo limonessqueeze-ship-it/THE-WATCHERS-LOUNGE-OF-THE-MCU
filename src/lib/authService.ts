@@ -11,46 +11,97 @@ import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, googleProvider, db } from './firebase';
 import { UserProfile, FanRank } from '../types';
 
+export const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1563089145-599997674d42?w=150&auto=format&fit=crop&q=80';
+
 export const PRESET_AVATARS = [
-  { id: 'loki', name: 'Loki', url: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=150&auto=format&fit=crop&q=80' },
-  { id: 'watcher', name: 'The Watcher', url: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150&auto=format&fit=crop&q=80' },
-  { id: 'iron', name: 'Reactor Arc', url: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=150&auto=format&fit=crop&q=80' },
-  { id: 'strange', name: 'Arte Místico', url: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=150&auto=format&fit=crop&q=80' },
-  { id: 'tva', name: 'Insignia AVT', url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150&auto=format&fit=crop&q=80' },
-  { id: 'scarlet', name: 'Magia Caos', url: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?w=150&auto=format&fit=crop&q=80' },
+  { id: 'default', name: 'Agente Multiversal', url: DEFAULT_AVATAR }
 ];
+
+/**
+ * Procesa y comprime imágenes subidas desde la computadora/galería del usuario
+ */
+export function resizeAndCompressImage(file: File, maxWidth = 350, maxHeight = 350): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) {
+      reject(new Error('El archivo seleccionado no es una imagen válida.'));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Error al leer el archivo de tu equipo.'));
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Error al procesar la imagen seleccionada.'));
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+        } else {
+          if (height > maxHeight) {
+            width = Math.round((width * maxHeight) / height);
+            height = maxHeight;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(e.target?.result as string);
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, width, height);
+        // Generar Data URL liviana en formato JPEG
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        resolve(dataUrl);
+      };
+      img.src = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 /**
  * Creates or retrieves user profile document from Firestore
  */
 export async function fetchOrCreateUserProfile(firebaseUser: User, extraData?: Partial<UserProfile>): Promise<UserProfile> {
   const userRef = doc(db, 'users', firebaseUser.uid);
-  const snap = await getDoc(userRef);
-
-  if (snap.exists()) {
-    return snap.data() as UserProfile;
-  }
-
-  // Generate username handle from display name or email
   const rawAlias = extraData?.username || firebaseUser.email?.split('@')[0] || `agente_${firebaseUser.uid.substring(0, 5)}`;
   const formattedUsername = rawAlias.startsWith('@') ? rawAlias : `@${rawAlias.toLowerCase().replace(/\s+/g, '_')}`;
 
-  const newProfile: UserProfile = {
+  const defaultProfile: UserProfile = {
     uid: firebaseUser.uid,
     email: firebaseUser.email,
     username: formattedUsername,
     displayName: extraData?.displayName || firebaseUser.displayName || rawAlias,
-    avatarUrl: extraData?.avatarUrl || firebaseUser.photoURL || PRESET_AVATARS[0].url,
+    avatarUrl: extraData?.avatarUrl || firebaseUser.photoURL || DEFAULT_AVATAR,
     fanRank: extraData?.fanRank || 'Civil',
-    bio: extraData?.bio || 'Analisando teorías y eventos Nexus en el Multiverso.',
+    bio: extraData?.bio || 'Analizando teorías y eventos Nexus en el Multiverso.',
     createdAt: new Date().toISOString(),
     publishedTheoriesCount: 0,
     savedReviewsCount: 0,
     nexusEventPoints: 150,
   };
 
-  await setDoc(userRef, newProfile);
-  return newProfile;
+  try {
+    const snap = await getDoc(userRef);
+    if (snap.exists()) {
+      return snap.data() as UserProfile;
+    }
+
+    await setDoc(userRef, defaultProfile);
+    return defaultProfile;
+  } catch (error) {
+    console.warn('Firestore user profile fetch/create notice:', error);
+    return defaultProfile;
+  }
 }
 
 /**
@@ -113,8 +164,12 @@ export async function logoutUser(): Promise<void> {
  * Actualizar Perfil de Usuario en Firestore
  */
 export async function updateUserProfileDoc(uid: string, updates: Partial<UserProfile>): Promise<void> {
-  const userRef = doc(db, 'users', uid);
-  await updateDoc(userRef, updates);
+  try {
+    const userRef = doc(db, 'users', uid);
+    await updateDoc(userRef, updates);
+  } catch (error) {
+    console.warn('Firestore update profile notice:', error);
+  }
 }
 
 /**
