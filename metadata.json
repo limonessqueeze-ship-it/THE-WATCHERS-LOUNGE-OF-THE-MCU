@@ -1,0 +1,6 @@
+{
+  "name": "The Watchers Lounge",
+  "description": "Plataforma multiversal de Películas y Series del MCU, Casino y Ranking de Apuestas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
