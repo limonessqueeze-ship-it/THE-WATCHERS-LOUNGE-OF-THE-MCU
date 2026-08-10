@@ -207,6 +207,45 @@ export async function updateUserProfileDoc(uid: string, updates: Partial<UserPro
   }
 }
 
+export const GUEST_USER_KEY = 'watchers_guest_user_profile';
+
+export function getGuestUserProfile(): UserProfile | null {
+  try {
+    const saved = localStorage.getItem(GUEST_USER_KEY);
+    return saved ? JSON.parse(saved) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function createGuestUserProfile(
+  displayName = 'Agente Invitado',
+  username = '@agente_nexus',
+  fanRank: FanRank = 'Variante de Loki',
+  avatarUrl = DEFAULT_AVATAR
+): UserProfile {
+  const formattedAlias = username.startsWith('@') ? username : `@${username}`;
+  const guestProfile: UserProfile = {
+    uid: `guest_${Date.now()}`,
+    email: 'invitado@nexuswatchers.com',
+    username: formattedAlias,
+    displayName: displayName || 'Agente Invitado',
+    avatarUrl: avatarUrl || DEFAULT_AVATAR,
+    fanRank,
+    bio: 'Explorador del Multiverso en modo invitado.',
+    createdAt: new Date().toISOString(),
+    publishedTheoriesCount: 0,
+    savedReviewsCount: 0,
+    nexusEventPoints: 500,
+  };
+  localStorage.setItem(GUEST_USER_KEY, JSON.stringify(guestProfile));
+  return guestProfile;
+}
+
+export function removeGuestUserProfile() {
+  localStorage.removeItem(GUEST_USER_KEY);
+}
+
 /**
  * Suscripción a Cambios de Estado de Autenticación
  */
@@ -218,10 +257,10 @@ export function subscribeToAuthChanges(onProfileLoaded: (profile: UserProfile | 
         onProfileLoaded(profile);
       } catch (err) {
         console.error('Error fetching user profile:', err);
-        onProfileLoaded(null);
+        onProfileLoaded(getGuestUserProfile());
       }
     } else {
-      onProfileLoaded(null);
+      onProfileLoaded(getGuestUserProfile());
     }
   });
 }

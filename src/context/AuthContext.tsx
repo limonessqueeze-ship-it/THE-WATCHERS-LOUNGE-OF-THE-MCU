@@ -8,6 +8,8 @@ import {
   logoutUser,
   deleteCurrentUserAccount,
   updateUserProfileDoc,
+  createGuestUserProfile,
+  removeGuestUserProfile,
 } from '../lib/authService';
 
 interface AuthContextType {
@@ -27,6 +29,7 @@ interface AuthContextType {
   ) => Promise<UserProfile>;
   login: (email: string, pass: string) => Promise<UserProfile>;
   loginGoogle: () => Promise<UserProfile>;
+  loginGuest: (displayName?: string, username?: string, fanRank?: FanRank) => Promise<UserProfile>;
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
@@ -86,7 +89,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return profile;
   };
 
+  const handleLoginGuest = async (displayName?: string, username?: string, fanRank?: FanRank) => {
+    const profile = createGuestUserProfile(displayName, username, fanRank);
+    setUser(profile);
+    setAuthModalOpen(false);
+    return profile;
+  };
+
   const handleLogout = async () => {
+    removeGuestUserProfile();
     await logoutUser();
     setUser(null);
     setProfileModalOpen(false);
@@ -130,6 +141,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         register: handleRegister,
         login: handleLogin,
         loginGoogle: handleLoginGoogle,
+        loginGuest: handleLoginGuest,
         logout: handleLogout,
         deleteAccount: handleDeleteAccount,
         updateProfile: handleUpdateProfile,
